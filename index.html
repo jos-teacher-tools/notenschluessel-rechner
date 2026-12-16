@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Notenschlüssel-Rechner: Bewertungseinheiten eingeben, Schlüssel wählen und die Punktgrenzen mit halben BE als druckbare Tabelle erhalten. Noten 1–6 und Notenpunkte 0–15.">
+<meta name="referrer" content="no-referrer">
+<title>Notenschlüssel-Rechner – Jos Teacher Tools</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📊%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef0f4;--ink:#1d2330;--muted:#6b7385;--line:#cfd4de;--accent:#2f5bd3;--accent-d:#2449ad;--na:#e6eeff;--nab:#c9d6f5;--danger:#b3261e;
+  --g1:#2e8b57;--g2:#7cb342;--g3:#e2b93b;--g4:#ef8f3a;--g5:#e0605a;--g6:#a8322d}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:15px;display:flex;flex-direction:column;min-height:100vh}
+a{color:var(--accent)}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;width:100%}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:16px;padding-bottom:14px}
+h1{font-size:24px;margin:0}
+.lead{margin:0;color:var(--muted);font-size:14px;flex-basis:100%}
+header .all{margin-left:auto;font-size:14px;text-decoration:none;font-weight:600}
+header .all:hover{text-decoration:underline}
+main{flex:1;padding:20px 0 28px}
+.grid{display:grid;gap:16px;align-items:start}
+@media(min-width:960px){.grid{grid-template-columns:minmax(360px,5fr) 7fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px}
+.card h2 .right{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.row{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.field{margin-bottom:14px}
+.field>label,.flabel{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.small{font-size:13px}.muted{color:var(--muted)}
+.divider{height:1px;background:var(--line);margin:16px 0}
+input[type=text],input[type=number],select{font:inherit;width:100%;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,91,211,.15)}
+input.bad{border-color:var(--danger);background:#fdecea}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:#f7f8fa;color:var(--ink);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#e9ecf2}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.primary:hover{background:var(--accent-d)}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.45;cursor:default}
+#beBox{display:flex;align-items:center;gap:10px}
+#beBox input{font-size:26px;font-weight:700;width:130px;text-align:center;padding:6px 8px}
+#beBox .unit{font-size:16px;color:var(--muted)}
+.stepper{display:flex;flex-direction:column;gap:3px}
+.stepper button{padding:0 10px;font-size:13px;line-height:20px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:100%}
+.seg button{flex:1;border:none;border-radius:0;background:#f7f8fa;padding:8px 10px;white-space:normal;line-height:1.25}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.seg button small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.seg.sm button{padding:5px 10px;font-size:13px;white-space:nowrap}
+.info{background:var(--na);border:1px solid var(--nab);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:8px}
+.warn{background:#fff3c4;border:1px solid #e8d27a;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:8px}
+.err{background:#fdecea;border-left:4px solid #e53935;padding:6px 10px;border-radius:4px;font-size:13px;margin-top:8px}
+/* Schlüssel-Editor */
+#keyEd{display:grid;gap:6px 10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#keyEd.np{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+#keyEd.np .kc input{width:62px}
+.kc{display:flex;align-items:center;gap:6px;font-size:14px}
+.kc .gl{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:28px;border-radius:6px;color:#fff;font-weight:700;padding:0 6px;font-size:14px}
+.kc input{width:70px;text-align:right;padding:4px 6px}
+.kc .pc{color:var(--muted);font-size:13px}
+.kc.last .val{color:var(--muted);font-size:13px}
+#g4Box{margin-top:12px;background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+#g4Box .row{gap:10px}
+#g4Range{flex:1;min-width:160px;accent-color:var(--accent)}
+#g4Val{font-weight:700;min-width:60px;text-align:right}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0;cursor:pointer}
+.chk input{margin-top:4px}
+/* Schlüssel-Leiste */
+#barWrap{margin:4px 0 16px}
+#bar{display:flex;height:38px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+#bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;min-width:0;overflow:hidden;white-space:nowrap;border-left:1px solid rgba(255,255,255,.6)}
+#bar div:first-child{border-left:none}
+#barScale{position:relative;height:18px;font-size:11px;color:var(--muted)}
+#barScale span{position:absolute;transform:translateX(-50%)}
+/* Ergebnis-Tabelle */
+#printHead{display:none}
+#metaLine{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+table.key{width:100%;border-collapse:collapse;font-size:15px}
+table.key th,table.key td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:center}
+table.key th{font-size:13px;color:var(--muted);font-weight:600;background:#f7f8fa;border-top:1px solid var(--line)}
+table.key td.g{font-weight:700;font-size:17px;width:90px}
+table.key td.g .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:0}
+table.key td.rng{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.key td.rng b{font-weight:700}
+table.key td.pct{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.key td.cnt input{width:64px;text-align:center;padding:3px 6px}
+table.key tr.empty td{color:#b4b9c5}
+table.key tr.hit td{background:#fff7d6}
+table.key td.nt{color:var(--muted);font-size:13px}
+table.key tfoot td{font-weight:600;border-bottom:none}
+.cntOnly{display:none}
+.withCount .cntOnly{display:table-cell}
+#fullWrap{display:none}
+.full #fullWrap{display:block}
+.full #keyTable{display:none}
+#fullList{columns:5 120px;column-gap:14px;font-variant-numeric:tabular-nums}
+#fullList div{display:flex;justify-content:space-between;padding:1px 8px;border-radius:4px;break-inside:avoid;font-size:14px}
+#fullList div b{font-weight:700}
+#fullList div.first{border-top:2px solid var(--ink)}
+#lookup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--na);border:1px solid var(--nab);border-radius:8px;padding:10px 12px;margin-top:16px}
+#lookup input{width:110px;font-size:17px;text-align:center;padding:5px 8px}
+#lookRes{font-size:17px;font-weight:700}
+#avgBox{font-size:14px;margin-top:10px}
+#avgBox b{font-size:16px}
+.saveRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#fileIn{display:none}
+footer{border-top:1px solid var(--line);background:#fff;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;padding-top:12px;padding-bottom:12px}
+footer nav{display:flex;gap:14px}
+footer a{color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast.show{opacity:1}
+/* Druck */
+@media print{
+  @page{size:A4;margin:14mm 14mm}
+  body{background:#fff;font-size:12pt;display:block}
+  header,footer,#setup,.noprint,#lookup,#toast,.card h2{display:none!important}
+  main{padding:0}
+  .wrap{max-width:none;padding:0}
+  .grid{display:block}
+  .card{border:none;padding:0}
+  #printHead{display:block;margin-bottom:6mm}
+  #printHead h1{font-size:20pt;margin:0 0 2mm}
+  #printHead p{margin:0;font-size:11pt;color:#444}
+  #metaLine{display:none}
+  #bar{-webkit-print-color-adjust:exact;print-color-adjust:exact;height:9mm}
+  table.key{font-size:13pt}
+  table.key td.rng{font-size:15pt}
+  table.key td.g .dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.key th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.key td.cnt input{border:none;font:inherit;width:40px}
+  table.key tr.hit td{background:none}
+  .noCountPrint .cntOnly{display:none!important}
+  #fullList{columns:6;font-size:10pt}
+  #fullList div{font-size:10pt;padding:0 4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>📊 Notenschlüssel-Rechner</h1>
+    <a class="all" href="https://jos-teacher-tools.github.io/" data-local="../../Startseite/Webseite/index.html">← Alle Tools</a>
+    <p class="lead">Bewertungseinheiten eingeben, Schlüssel wählen und die Punktgrenzen mit halben BE als druckbare Tabelle erhalten. Für Noten 1–6 und für Notenpunkte 0–15 in der Oberstufe.</p>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+<div class="grid">
+
+  <!-- Links: Einstellungen -->
+  <div id="setup">
+    <section class="card">
+      <h2><span class="num">1</span>Leistungsnachweis</h2>
+      <div class="field">
+        <label for="beIn">Gesamtzahl der Bewertungseinheiten</label>
+        <div id="beBox">
+          <input type="text" id="beIn" inputmode="decimal" value="60" autocomplete="off" aria-describedby="beHint">
+          <span class="unit">BE</span>
+          <span class="stepper"><button type="button" id="beUp" title="+ 1 BE">▲</button><button type="button" id="beDown" title="− 1 BE">▼</button></span>
+        </div>
+        <div class="small muted" id="beHint">Halbe BE sind möglich, z. B. 57,5.</div>
+      </div>
+      <div class="field">
+        <label for="titleIn">Überschrift für den Ausdruck <span class="muted" style="font-weight:400">(optional)</span></label>
+        <input type="text" id="titleIn" placeholder="z. B. 2. Schulaufgabe Mathematik, 8b" autocomplete="off">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="flabel">Bewertung in</span>
+        <div class="seg" role="group" aria-label="Noten oder Notenpunkte">
+          <button type="button" data-mode="noten">Noten 1–6<small>Jahrgangsstufe 5–11</small></button>
+          <button type="button" data-mode="np">Notenpunkte 0–15<small>Oberstufe, Jgst. 12–13</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Notenschlüssel</h2>
+      <div class="field">
+        <label for="presetSel">Vorlage</label>
+        <select id="presetSel"></select>
+        <div id="presetInfo" class="info"></div>
+      </div>
+
+      <span class="flabel">Untergrenzen in Prozent der Gesamtpunktzahl</span>
+      <div id="keyEd"></div>
+      <div id="keyErr" class="err" style="display:none"></div>
+
+      <div id="g4Box">
+        <div class="row">
+          <label for="g4Range" style="font-weight:600">Grenze zur Note 4</label>
+          <input type="range" id="g4Range" min="30" max="70" step="0.5">
+          <span id="g4Val"></span>
+        </div>
+        <div class="small muted" id="g4Hint">Die Notenstufen 1 bis 3 werden darüber automatisch gleich breit verteilt. Die Grenze zur 5 bleibt.</div>
+      </div>
+
+      <div class="saveRow">
+        <button type="button" id="btnSave" title="Den Schlüssel unter einem Namen im Browser speichern, z. B. „Schlüssel unserer Fachschaft“">💾 Als eigenen Schlüssel speichern</button>
+        <button type="button" id="btnDel" class="danger" title="Den ausgewählten eigenen Schlüssel löschen">🗑 Löschen</button>
+        <button type="button" id="btnExport" title="Schlüssel als Datei speichern, z. B. um ihn an die Fachschaft weiterzugeben">⬇ Als Datei</button>
+        <button type="button" id="btnImport" title="Einen als Datei gespeicherten Schlüssel laden">⬆ Datei laden</button>
+        <input type="file" id="fileIn" accept=".json,application/json">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>Rundung</h2>
+      <div class="field">
+        <span class="flabel">Punkte-Raster</span>
+        <div class="seg sm" role="group" aria-label="Raster der Punktgrenzen">
+          <button type="button" data-step="0.5">halbe BE</button>
+          <button type="button" data-step="1">ganze BE</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="roundSel">Wenn die Grenze zwischen zwei Rasterwerten liegt</label>
+        <select id="roundSel">
+          <option value="up">aufrunden: der Prozentwert muss erreicht sein</option>
+          <option value="nearest">kaufmännisch runden: zum nächsten Rasterwert</option>
+          <option value="down">abrunden: zugunsten der Schülerinnen und Schüler</option>
+        </select>
+        <div class="small muted" id="roundEx" style="margin-top:4px"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="pct495"><span>Prozentwerte runden: <b>49,5 %</b> zählt schon als 50 % (jede Grenze liegt 0,5 Prozentpunkte tiefer)</span></label>
+    </section>
+  </div>
+
+  <!-- Rechts: Ergebnis -->
+  <div>
+    <section class="card" id="resultCard">
+      <h2><span class="num">4</span>Punktgrenzen
+        <span class="right noprint">
+          <span class="seg sm" role="group" aria-label="Darstellung" style="width:auto">
+            <button type="button" data-view="kompakt" title="Pro Note ein Punktbereich">Bereiche</button>
+            <button type="button" data-view="voll" title="Jede einzelne Punktzahl mit Note, zum Nachschlagen beim Korrigieren">Jede Punktzahl</button>
+          </span>
+          <button type="button" class="primary" id="btnPrint">🖨 Drucken</button>
+        </span>
+      </h2>
+      <div id="printHead"><h1 id="phTitle"></h1><p id="phMeta"></p></div>
+      <div id="metaLine"></div>
+      <div id="barWrap"><div id="bar"></div><div id="barScale"></div></div>
+      <div id="keyTable"></div>
+      <div id="fullWrap"><div id="fullList"></div></div>
+
+      <div id="lookup" class="noprint">
+        <label for="lookIn" style="font-weight:600">Erreichte BE:</label>
+        <input type="text" id="lookIn" inputmode="decimal" placeholder="z. B. 41,5" autocomplete="off">
+        <span id="lookRes"></span>
+      </div>
+      <div class="divider noprint"></div>
+      <label class="chk noprint"><input type="checkbox" id="countChk"><span><b>Notenspiegel</b>: Anzahl je Note eintragen und Durchschnitt berechnen</span></label>
+      <div id="avgBox"></div>
+    </section>
+  </div>
+
+</div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Alles wird nur in deinem Browser berechnet. Es werden keine Daten hochgeladen.</span>
+    <nav>
+      <a href="https://jos-teacher-tools.github.io/" data-local="../../Startseite/Webseite/index.html">Alle Tools</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="lizenzen.html">Lizenzen</a>
+    </nav>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+/* ============================================================
+   VORLAGEN
+   p = Untergrenzen in Prozent, von der besten Note abwärts.
+   Noten:        5 Werte (Note 1 ab … bis Note 5 ab …), Note 6 = darunter
+   Notenpunkte: 15 Werte (15 Punkte ab … bis 1 Punkt ab …), 0 Punkte = darunter
+   ============================================================ */
+var PRESETS = [
+  {id:"mathe_ssg", mode:"noten", name:"Mathematik SSG (Unter- und Mittelstufe)",
+   p:[84,68,52,36,18], strict:true,
+   info:"Schlüssel der Mathe-Fachschaft am SSG: Note 1: 100–84 %, 2: 83–68 %, 3: 67–52 %, 4: 51–36 %, 5: 35–18 %, 6: 17–0 %. Prozente werden nicht gerundet: Wer unter 84 % bleibt (z. B. 83,9 %), bekommt eine 2."},
+  {id:"isb", mode:"noten", name:"Moderne Fremdsprachen (ISB-Empfehlung)",
+   p:[87.5,75,62.5,50,33], g4:true,
+   info:"Empfehlung des ISB für mündliche Leistungsnachweise in den modernen Fremdsprachen, Jgst. 5–11. Über der 4 gleich breite Stufen (je 12,5 %), die 5 beginnt bei 33 %. Die Grenze zur 4 legt die Lehrkraft in der Regel zwischen 50 und 60 % fest."},
+  {id:"abi_noten", mode:"noten", name:"Abischlüssel, in Noten umgerechnet",
+   p:[85,70,55,40,20],
+   info:"Die KMK-/IQB-Tabelle des Abiturs in Noten: 15–13 Punkte = 1 (ab 85 %), 12–10 = 2 (ab 70 %), 9–7 = 3 (ab 55 %), 6–4 = 4 (ab 40 %), 3–1 = 5 (ab 20 %), 0 = 6."},
+  {id:"linear", mode:"noten", name:"Gleich breite Notenstufen (linear)",
+   p:[100*5/6,100*4/6,50,100*2/6,100/6],
+   info:"Alle sechs Notenstufen sind gleich breit (je ein Sechstel). So sind z. B. die Schlüssel der Realschul-Abschlussprüfung und der Förderschule (Förderschwerpunkt Lernen) aufgebaut."},
+  {id:"abi", mode:"np", name:"Abischlüssel (KMK/IQB)",
+   p:[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20],
+   info:"Tabelle der Abiturprüfung: 15 Punkte ab 95 %, dann in 5-%-Schritten bis 4 Punkte ab 40 %. Abweichend: 3 Punkte ab 33 %, 2 ab 27 %, 1 ab 20 %, darunter 0 Punkte."},
+  {id:"mathe_ssg_np", mode:"np", name:"Mathematik SSG (Korrekturschlüssel 11–12)",
+   p:[95,90,85,80,75,70,65,60,55,50,45,40,100/3,80/3,20], strict:true,
+   info:"Korrekturschlüssel der Mathe-Fachschaft am SSG: 15 Punkte ab 95 %, dann in 5-%-Schritten bis 4 Punkte ab 40 %; 3 Punkte ab 33,33 %, 2 ab 26,67 %, 1 ab 20 %, darunter 0 Punkte."},
+  {id:"np_linear", mode:"np", name:"Abischlüssel ohne Sonderstufen (5-%-Raster)",
+   p:[95,90,85,80,75,70,65,60,55,50,45,40,35,30,25],
+   info:"Durchgehend 5-%-Schritte, auch unterhalb von 4 Punkten (3 Punkte ab 35 %, 2 ab 30 %, 1 ab 25 %)."}
+];
+var NP_NOTE = ["6","5-","5","5+","4-","4","4+","3-","3","3+","2-","2","2+","1-","1","1+"]; // Index = Notenpunkte
+function gradeColorNoten(n){return "var(--g"+n+")";}
+function gradeColorNp(p){if(p===0)return "var(--g6)";return "var(--g"+(5-Math.floor((p-1)/3))+")";}
+
+/* ============================================================
+   ZUSTAND + SPEICHER
+   ============================================================ */
+var KEY = "notenschluessel_v1";
+var S = {be:60, title:"", mode:"noten", preset:{noten:"mathe_ssg", np:"abi"}, p:{noten:null, np:null},
+         step:0.5, round:"up", pct495:false, view:"kompakt", counts:false, cnt:{}, custom:[]};
+function load(){
+  try{var d=JSON.parse(localStorage.getItem(KEY)||"null"); if(d&&typeof d==="object"){for(var k in d)if(k in S)S[k]=d[k];}}catch(e){}
+  if(!Array.isArray(S.custom))S.custom=[];
+  ["noten","np"].forEach(function(m){ if(!S.p[m]||S.p[m].length!==need(m)) S.p[m]=presetValues(S.preset[m],m); });
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function need(m){return m==="np"?15:5;}
+function findPreset(id){
+  for(var i=0;i<PRESETS.length;i++)if(PRESETS[i].id===id)return PRESETS[i];
+  for(var j=0;j<S.custom.length;j++)if("c:"+S.custom[j].id===id)return {id:id,mode:S.custom[j].mode,name:S.custom[j].name,p:S.custom[j].p,custom:true};
+  return null;
+}
+function presetValues(id,m){
+  var pr=findPreset(id); if(!pr||pr.mode!==m){pr=PRESETS.filter(function(x){return x.mode===m;})[0]; S.preset[m]=pr.id;}
+  return pr.p.slice();
+}
+
+/* ============================================================
+   HILFSFUNKTIONEN
+   ============================================================ */
+function $(id){return document.getElementById(id);}
+function num(s){if(typeof s==="number")return s; s=String(s).trim().replace(/\s/g,"").replace(",","."); if(s==="")return NaN; return Number(s);}
+function fmt(x,d){ if(d==null)d=2; var r=Math.round(x*Math.pow(10,d))/Math.pow(10,d); return String(r).replace(".",","); }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function toast(t){var el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove("show");},2200);}
+function labelsFor(m){ // Beschriftungen der Stufen, beste zuerst (inkl. der untersten)
+  if(m==="np"){var a=[];for(var i=15;i>=0;i--)a.push(i);return a;}
+  return [1,2,3,4,5,6];
+}
+function colorFor(m,l){return m==="np"?gradeColorNp(l):gradeColorNoten(l);}
+
+/* ============================================================
+   BERECHNUNG
+   ============================================================ */
+function roundTo(x,r,how){
+  var q=x/r;
+  if(how==="up")q=Math.ceil(q-1e-6);
+  else if(how==="down")q=Math.floor(q+1e-6);
+  else q=Math.floor(q+0.5+1e-9);
+  return q*r;
+}
+function compute(){
+  var G=num(S.be), r=S.step, m=S.mode, P=S.p[m], L=labelsFor(m), rows=[];
+  var lo=P.map(function(p){
+    var pp=S.pct495?p-0.5:p;
+    var v=roundTo(G*pp/100,r,S.round);
+    return Math.max(0,Math.min(G,v));
+  });
+  lo.push(0);
+  var hi=G;
+  for(var i=0;i<L.length;i++){
+    var l=lo[i], h=(i===0)?G:Math.min(hi,lo[i-1]-r);
+    // Gesamtpunktzahl ist nicht durch das Raster teilbar (z. B. 57,5 bei ganzen BE): Obergrenze bleibt G
+    var empty = h < l - 1e-9;
+    rows.push({label:L[i], lo:l, hi:h, empty:empty, pLo:G?l/G*100:0, pHi:G?h/G*100:0, pSet: i<P.length?P[i]:0});
+    if(!empty) hi=h;
+  }
+  return rows;
+}
+function gradeOf(rows,x){
+  for(var i=0;i<rows.length;i++){ if(!rows[i].empty && x>=rows[i].lo-1e-9) return rows[i]; }
+  return rows[rows.length-1];
+}
+
+/* ============================================================
+   OBERFLÄCHE AUFBAUEN
+   ============================================================ */
+function buildPresetSel(){
+  var sel=$("presetSel"), m=S.mode, h="";
+  PRESETS.filter(function(p){return p.mode===m;}).forEach(function(p){h+='<option value="'+p.id+'">'+esc(p.name)+(p.placeholder?" (Werte folgen)":"")+'</option>';});
+  var cs=S.custom.filter(function(c){return c.mode===m;});
+  if(cs.length){h+='<optgroup label="Eigene Schlüssel">';cs.forEach(function(c){h+='<option value="c:'+c.id+'">'+esc(c.name)+'</option>';});h+='</optgroup>';}
+  h+='<option value="eigen">Eigener Schlüssel (frei eingeben)</option>';
+  sel.innerHTML=h;
+  sel.value=S.preset[m];
+  if(sel.value!==S.preset[m])sel.value="eigen";
+}
+function buildKeyEd(){
+  var m=S.mode, P=S.p[m], L=labelsFor(m), h="";
+  var ed=$("keyEd"); ed.className=m;
+  for(var i=0;i<P.length;i++){
+    var lab=m==="np"?(L[i]+" P"):("Note "+L[i]);
+    h+='<div class="kc"><span class="gl" style="background:'+colorFor(m,L[i])+'" title="'+(m==="np"?L[i]+" Notenpunkte = Note "+NP_NOTE[L[i]]:"")+'">'+(m==="np"?L[i]:L[i])+'</span>'
+      +'<span class="small muted">ab</span><input type="text" inputmode="decimal" data-i="'+i+'" value="'+fmt(P[i])+'" aria-label="'+lab+' ab Prozent"><span class="pc">%</span></div>';
+  }
+  var last=L[L.length-1];
+  h+='<div class="kc last"><span class="gl" style="background:'+colorFor(m,last)+'">'+last+'</span><span class="val">darunter</span></div>';
+  ed.innerHTML=h;
+}
+function refreshPresetInfo(){
+  var id=$("presetSel").value, pr=findPreset(id), box=$("presetInfo");
+  if(id==="eigen"){box.className="info";box.textContent="Trage die Untergrenzen selbst ein. Mit „Als eigenen Schlüssel speichern“ merkt sich dein Browser den Schlüssel, z. B. als „Schlüssel unserer Fachschaft“.";return;}
+  if(!pr){box.style.display="none";return;}
+  box.style.display="";
+  box.className=pr.placeholder?"warn":"info";
+  box.textContent=pr.custom?"Eigener, im Browser gespeicherter Schlüssel.":pr.info;
+  if(isModified()) box.innerHTML=esc(box.textContent)+' <b>Du hast Werte geändert.</b> <a href="#" id="resetPreset">Vorlage wiederherstellen</a>';
+}
+function isModified(){
+  var pr=findPreset(S.preset[S.mode]); if(!pr)return false;
+  var P=S.p[S.mode];
+  for(var i=0;i<P.length;i++)if(Math.abs(P[i]-pr.p[i])>0.005)return true;
+  return false;
+}
+function refreshG4(){
+  var box=$("g4Box");
+  if(S.mode!=="noten"){box.style.display="none";return;}
+  box.style.display="";
+  var g4=S.p.noten[3];
+  $("g4Range").value=g4; $("g4Val").textContent=fmt(g4,1)+" %";
+  var pr=findPreset(S.preset.noten);
+  $("g4Hint").innerHTML="Die Notenstufen 1 bis 3 werden darüber automatisch gleich breit verteilt. Die Grenze zur 5 bleibt."+(pr&&pr.g4?" <b>ISB: in der Regel 50–60 %.</b>":"");
+}
+function validate(){
+  var P=S.p[S.mode], msg=[];
+  for(var i=0;i<P.length;i++){
+    if(!(P[i]>=0&&P[i]<=100))msg.push("Jede Grenze muss zwischen 0 und 100 % liegen.");
+    if(i>0&&P[i]>=P[i-1])msg.push("Die Grenzen müssen von oben nach unten kleiner werden.");
+  }
+  var e=$("keyErr");
+  if(msg.length){e.style.display="";e.textContent="⚠️ "+msg.filter(function(x,j,a){return a.indexOf(x)===j;}).join(" ");}
+  else e.style.display="none";
+  document.querySelectorAll("#keyEd input").forEach(function(inp){
+    var i=+inp.dataset.i, bad=!(P[i]>=0&&P[i]<=100)||(i>0&&P[i]>=P[i-1])||(i<P.length-1&&P[i+1]>=P[i]);
+    inp.classList.toggle("bad",bad);
+  });
+  return !msg.length;
+}
+
+/* ============================================================
+   ERGEBNIS ZEICHNEN
+   ============================================================ */
+function render(){
+  var G=num(S.be);
+  $("beIn").classList.toggle("bad",!(G>0));
+  document.querySelectorAll("[data-mode]").forEach(function(b){b.classList.toggle("on",b.dataset.mode===S.mode);});
+  document.querySelectorAll("[data-step]").forEach(function(b){b.classList.toggle("on",+b.dataset.step===S.step);});
+  document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("on",b.dataset.view===S.view);});
+  $("roundSel").value=S.round; $("pct495").checked=S.pct495; $("countChk").checked=S.counts;
+  $("resultCard").classList.toggle("full",S.view==="voll");
+  $("btnDel").disabled=!/^c:/.test(S.preset[S.mode]);
+  refreshPresetInfo(); refreshG4();
+  var ok=validate();
+  var tbl=$("keyTable");
+  if(!(G>0)||!ok){tbl.innerHTML='<p class="muted">Bitte eine gültige Gesamtzahl an BE und einen gültigen Schlüssel eingeben.</p>';$("bar").innerHTML="";$("barScale").innerHTML="";$("fullList").innerHTML="";$("avgBox").innerHTML="";$("lookRes").textContent="";return;}
+  var rows=compute(), m=S.mode, np=m==="np";
+  var pr=findPreset(S.preset[m]);
+  var keyName=$("presetSel").value==="eigen"?"Eigener Schlüssel":(pr?pr.name:"")+(isModified()?" (angepasst)":"");
+  var rname={up:"aufgerundet",nearest:"kaufmännisch gerundet",down:"abgerundet"}[S.round];
+  var meta="Gesamt: "+fmt(G)+" BE · "+keyName+" · Grenzen auf "+(S.step===0.5?"halbe":"ganze")+" BE "+rname+(S.pct495?" · 49,5 % zählt als 50 %":"");
+  $("metaLine").textContent=meta;
+  $("phTitle").textContent=S.title.trim()||"Notenschlüssel";
+  $("phMeta").textContent=meta;
+
+  // Leiste
+  var bar="",sc="";
+  rows.slice().reverse().forEach(function(r){
+    if(r.empty)return;
+    var w=(r.hi-r.lo+S.step)/(G+S.step)*100;
+    bar+='<div style="width:'+w+'%;background:'+colorFor(m,r.label)+'" title="'+(np?r.label+" P":"Note "+r.label)+': '+fmt(r.lo)+'–'+fmt(r.hi)+' BE">'+(w>2.5?r.label:"")+'</div>';
+  });
+  $("bar").innerHTML=bar;
+  [0,25,50,75,100].forEach(function(p){sc+='<span style="left:'+p+'%">'+(p===0?"":p===100?"":p+" %")+'</span>';});
+  $("barScale").innerHTML=sc;
+
+  // Tabelle
+  var h='<table class="key"><thead><tr><th>'+(np?"Notenpunkte":"Note")+'</th>'+(np?'<th>Note</th>':'')+'<th>Bewertungseinheiten</th><th>Prozent</th><th class="cntOnly">Anzahl</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    var rng=r.empty?"–":(Math.abs(r.lo-r.hi)<1e-9?'<b>'+fmt(r.lo)+'</b>':'<b>'+fmt(r.hi)+'</b> – <b>'+fmt(r.lo)+'</b>');
+    var pct=r.empty?"":(Math.abs(r.lo-r.hi)<1e-9?fmt(r.pLo,1)+" %":fmt(r.pHi,1)+" – "+fmt(r.pLo,1)+" %");
+    var c=S.cnt[m+r.label]; c=(c==null?"":c);
+    h+='<tr data-l="'+r.label+'"'+(r.empty?' class="empty"':'')+'><td class="g"><span class="dot" style="background:'+colorFor(m,r.label)+'"></span>'+r.label+'</td>'
+      +(np?'<td class="nt">'+NP_NOTE[r.label]+'</td>':'')
+      +'<td class="rng">'+rng+'</td><td class="pct">'+pct+'</td>'
+      +'<td class="cnt cntOnly"><input type="text" inputmode="numeric" data-c="'+r.label+'" value="'+esc(c)+'" aria-label="Anzahl '+r.label+'"></td></tr>';
+  });
+  h+='</tbody></table>';
+  if(rows.some(function(r){return r.empty;}))h+='<div class="warn">Bei dieser Punktzahl fallen manche Stufen weg, weil zwei Grenzen auf denselben Wert gerundet werden. Halbe BE oder mehr Gesamtpunkte helfen.</div>';
+  tbl.innerHTML=h;
+  tbl.classList.toggle("withCount",S.counts);
+  document.body.classList.toggle("noCountPrint",!S.counts);
+
+  // Jede Punktzahl
+  var fl="",prev=null;
+  var top=Math.floor(G/S.step+1e-9)*S.step;
+  var vals=[]; if(Math.abs(top-G)>1e-9)vals.push(G);
+  for(var x=top;x>-1e-9;x-=S.step)vals.push(Math.round(x*2)/2);
+  vals.forEach(function(x){
+    var r=gradeOf(rows,x);
+    fl+='<div class="'+(prev!==null&&prev!==r.label?"first":"")+'" style="background:'+(r.label===prev?"":"")+'"><span>'+fmt(x)+'</span><b style="color:'+colorFor(m,r.label)+'">'+(np?r.label+' P':r.label)+'</b></div>';
+    prev=r.label;
+  });
+  $("fullList").innerHTML=fl;
+
+  renderLookup(rows); renderAvg(rows);
+  save();
+}
+function renderLookup(rows){
+  rows=rows||compute();
+  var x=num($("lookIn").value), out=$("lookRes"), G=num(S.be);
+  document.querySelectorAll("#keyTable tr.hit").forEach(function(t){t.classList.remove("hit");});
+  if(isNaN(x)){out.textContent="";return;}
+  if(x<0||x>G){out.innerHTML='<span style="color:var(--danger)">zwischen 0 und '+fmt(G)+' BE eingeben</span>';return;}
+  var r=gradeOf(rows,x), np=S.mode==="np";
+  out.innerHTML='→ <span style="color:'+colorFor(S.mode,r.label)+'">'+(np?r.label+" Notenpunkte (Note "+NP_NOTE[r.label]+")":"Note "+r.label)+'</span> <span class="muted small" style="font-weight:400">('+fmt(x/G*100,1)+' %)</span>';
+  var tr=document.querySelector('#keyTable tr[data-l="'+r.label+'"]'); if(tr)tr.classList.add("hit");
+}
+function renderAvg(rows){
+  var box=$("avgBox"); if(!S.counts){box.innerHTML="";return;}
+  var m=S.mode,n=0,sum=0,below=0;
+  rows.forEach(function(r){var c=parseInt(S.cnt[m+r.label],10);if(c>0){n+=c;sum+=c*r.label;if(m==="noten"?r.label>=5:r.label<5)below+=c;}});
+  if(!n){box.innerHTML='<span class="muted noprint">Trage in der Spalte „Anzahl“ ein, wie oft jede '+(m==="np"?"Punktzahl":"Note")+' vergeben wurde.</span>';return;}
+  box.innerHTML='Teilnehmende: <b>'+n+'</b> · Durchschnitt: <b>'+fmt(sum/n,2)+(m==="np"?" Punkte":"")+'</b> · '+(m==="np"?"unter 5 Punkten":"Noten 5 und 6")+': <b>'+below+'</b> ('+fmt(below/n*100,0)+' %)';
+}
+
+/* ============================================================
+   EREIGNISSE
+   ============================================================ */
+function setMode(m){S.mode=m;buildPresetSel();buildKeyEd();render();}
+document.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){setMode(b.dataset.mode);};});
+document.querySelectorAll("[data-step]").forEach(function(b){b.onclick=function(){S.step=+b.dataset.step;render();};});
+document.querySelectorAll("[data-view]").forEach(function(b){b.onclick=function(){S.view=b.dataset.view;render();};});
+$("beIn").addEventListener("input",function(){S.be=$("beIn").value;render();});
+function bump(d){var v=num(S.be);if(isNaN(v))v=0;v=Math.max(0.5,Math.round((v+d)*2)/2);S.be=v;$("beIn").value=fmt(v);render();}
+$("beUp").onclick=function(){bump(1);}; $("beDown").onclick=function(){bump(-1);};
+$("beIn").addEventListener("keydown",function(e){if(e.key==="ArrowUp"){e.preventDefault();bump(e.shiftKey?0.5:1);}if(e.key==="ArrowDown"){e.preventDefault();bump(e.shiftKey?-0.5:-1);}});
+$("titleIn").addEventListener("input",function(){S.title=$("titleIn").value;render();});
+$("presetSel").onchange=function(){
+  var id=$("presetSel").value;
+  if(id!=="eigen"){S.preset[S.mode]=id;S.p[S.mode]=presetValues(id,S.mode);buildKeyEd();
+    var pr=findPreset(id); if(pr&&pr.strict&&S.pct495){S.pct495=false;toast("„49,5 % zählt als 50 %“ ausgeschaltet: Dieser Schlüssel rundet nicht.");}}
+  else S.preset[S.mode]="eigen";
+  render();
+};
+$("keyEd").addEventListener("input",function(e){
+  var inp=e.target; if(!inp.dataset||inp.dataset.i==null)return;
+  var v=num(inp.value); S.p[S.mode][+inp.dataset.i]=isNaN(v)?NaN:v; render();
+});
+$("keyEd").addEventListener("change",function(e){var inp=e.target;var v=num(inp.value);if(!isNaN(v))inp.value=fmt(v);});
+$("presetInfo").addEventListener("click",function(e){
+  if(e.target.id==="resetPreset"){e.preventDefault();S.p[S.mode]=presetValues(S.preset[S.mode],S.mode);buildKeyEd();render();}
+});
+$("g4Range").addEventListener("input",function(){
+  var g=+$("g4Range").value, P=S.p.noten, s=(100-g)/4;
+  P[3]=g; P[2]=Math.round((g+s)*100)/100; P[1]=Math.round((g+2*s)*100)/100; P[0]=Math.round((g+3*s)*100)/100;
+  if(!(P[4]<g))P[4]=Math.round(g*2/3*100)/100;
+  buildKeyEd(); render();
+});
+$("roundSel").onchange=function(){S.round=$("roundSel").value;render();updateRoundEx();};
+$("pct495").onchange=function(){S.pct495=$("pct495").checked;render();updateRoundEx();};
+function updateRoundEx(){
+  var t={up:"Beispiel bei 45 BE: 50 % = 22,5 BE bleibt; 33 % = 14,85 BE → 15 BE.",
+         nearest:"Beispiel bei 45 BE: 33 % = 14,85 BE → 15 BE; 87,5 % = 39,375 BE → 39,5 BE.",
+         down:"Beispiel bei 45 BE: 33 % = 14,85 BE → 14,5 BE; 87,5 % = 39,375 BE → 39 BE."}[S.round];
+  $("roundEx").textContent=t;
+}
+$("countChk").onchange=function(){S.counts=$("countChk").checked;render();};
+$("keyTable").addEventListener("input",function(e){
+  var c=e.target.dataset&&e.target.dataset.c; if(c==null)return;
+  S.cnt[S.mode+c]=e.target.value.replace(/\D/g,""); renderAvg(compute()); save();
+});
+$("lookIn").addEventListener("input",function(){renderLookup();});
+$("btnPrint").onclick=function(){window.print();};
+
+/* Eigene Schlüssel */
+$("btnSave").onclick=function(){
+  if(!validate()){toast("Bitte erst die Grenzen korrigieren.");return;}
+  var cur=findPreset(S.preset[S.mode]);
+  var name=prompt("Name für den Schlüssel:",cur&&cur.custom?cur.name:"Schlüssel unserer Fachschaft");
+  if(name==null)return; name=name.trim(); if(!name)return;
+  var ex=S.custom.filter(function(c){return c.mode===S.mode&&c.name===name;})[0];
+  if(ex){ex.p=S.p[S.mode].slice();}
+  else{ex={id:Date.now().toString(36),mode:S.mode,name:name,p:S.p[S.mode].slice()};S.custom.push(ex);}
+  S.preset[S.mode]="c:"+ex.id; buildPresetSel(); render(); toast("„"+name+"“ gespeichert");
+};
+$("btnDel").onclick=function(){
+  var id=S.preset[S.mode]; if(!/^c:/.test(id))return;
+  var c=findPreset(id); if(!confirm("Eigenen Schlüssel „"+c.name+"“ löschen?"))return;
+  S.custom=S.custom.filter(function(x){return "c:"+x.id!==id;});
+  S.preset[S.mode]="eigen"; buildPresetSel(); render(); toast("Gelöscht");
+};
+$("btnExport").onclick=function(){
+  var pr=findPreset(S.preset[S.mode]);
+  var name=$("presetSel").value==="eigen"?"Eigener Schlüssel":(pr?pr.name:"Schlüssel");
+  var data={typ:"notenschluessel",version:1,name:name,modus:S.mode,grenzen:S.p[S.mode],raster:S.step,rundung:S.round,prozentRunden:S.pct495};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="Notenschluessel_"+name.replace(/[^\wäöüÄÖÜß-]+/g,"_")+".json"; document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+};
+$("btnImport").onclick=function(){$("fileIn").click();};
+$("fileIn").onchange=function(){
+  var f=$("fileIn").files[0]; if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d||d.typ!=="notenschluessel"||(d.modus!=="noten"&&d.modus!=="np")||!Array.isArray(d.grenzen)||d.grenzen.length!==need(d.modus))throw 0;
+      var p=d.grenzen.map(Number); if(p.some(isNaN))throw 0;
+      var name=String(d.name||"Importierter Schlüssel").slice(0,80);
+      var ex={id:Date.now().toString(36),mode:d.modus,name:name,p:p};
+      S.custom=S.custom.filter(function(c){return !(c.mode===ex.mode&&c.name===name);}); S.custom.push(ex);
+      S.mode=d.modus; S.preset[S.mode]="c:"+ex.id; S.p[S.mode]=p.slice();
+      if(d.raster===0.5||d.raster===1)S.step=d.raster;
+      if(["up","nearest","down"].indexOf(d.rundung)>=0)S.round=d.rundung;
+      if(typeof d.prozentRunden==="boolean")S.pct495=d.prozentRunden;
+      buildPresetSel(); buildKeyEd(); render(); updateRoundEx(); toast("„"+name+"“ geladen und gespeichert");
+    }catch(e){toast("Diese Datei ist kein Notenschlüssel aus diesem Tool.");}
+    $("fileIn").value="";
+  };
+  rd.readAsText(f);
+};
+
+/* Start */
+load();
+$("beIn").value=typeof S.be==="number"?fmt(S.be):S.be;
+$("titleIn").value=S.title;
+buildPresetSel(); buildKeyEd(); updateRoundEx(); render();
+})();
+</script>
+<script>/* Lokal (Datei im Ordner) andere Links nutzen als online */if(location.protocol==="file:")document.querySelectorAll("a[data-local]").forEach(function(a){a.href=a.getAttribute("data-local")});</script>
+</body>
+</html>
